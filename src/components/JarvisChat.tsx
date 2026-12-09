@@ -33,7 +33,7 @@ import WorkMode from "./WorkMode";
 import LiveModeOverlay from "./LiveModeOverlay";
 import DoomMode from "./DoomMode";
 import StonyProtocolMode from "./stony/StonyProtocolMode";
-import { parseStonyCommand, readStonyStore, writeStonyStore, STONY_REPLIES, type StonyPanel, type StonyStore } from "@/lib/stonyProtocol";
+import { parseStonyCommand, readStonyStore, writeStonyStore, STONY_REPLIES, STONY_ARCHIVE_PANELS, type StonyPanel, type StonyStore } from "@/lib/stonyProtocol";
 import { resolveIntelligenceMode, type IntelligenceMode } from "@/lib/intelligenceMode";
 import spiderEmblem from "@/assets/spider-emblem.png";
 
@@ -405,11 +405,12 @@ const JarvisChat = () => {
       } else if (stonyCommand?.kind === "panel") {
         const panel = stonyCommand.panel;
         setStonyPanel(panel);
-        if (["language", "tony", "endurance", "brooklyn", "letter"].includes(panel)) {
+        if (STONY_ARCHIVE_PANELS.includes(panel)) {
           const next = { ...stonyStore, unlocked: [...new Set([...stonyStore.unlocked, panel])], language: panel === "language" ? true : stonyStore.language };
           if (!saveStony(next)) response = "This browser could not save your archive unlock. ";
         }
         response += STONY_REPLIES[panel] || "Opening your personal file, Rogers.";
+        if (panel === "proposal") { stopSpeech(); shouldSpeak = false; }
       } else if (stonyCommand?.kind === "note" || stonyCommand?.kind === "event") {
         const record = { id: crypto.randomUUID(), text: stonyCommand.text, date: stonyCommand.kind === "event" ? stonyCommand.date : new Date().toISOString() };
         const key = stonyCommand.kind === "note" ? "notes" : "events";
@@ -1417,6 +1418,7 @@ const JarvisChat = () => {
         voiceEnabled={voiceEnabled} onMic={toggleVoice}
         onVoice={() => { setVoiceEnabled(!voiceEnabled); stopSpeech(); }}
         onImage={setStonyImage} pendingImage={stonyImage}
+        onSpeak={text => { if (voiceEnabled) speak(text, "stony"); }} onStop={stopSpeech}
       />}
 
       {/* Watermark */}

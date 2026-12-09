@@ -3,11 +3,12 @@ import { ArrowLeft, Mic, MicOff, Volume2, VolumeX, Send, Plus, Trash2, Play, Pau
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { STONY_REPLIES, writeStonyStore, type StonyPanel, type StonyStore } from "@/lib/stonyProtocol";
+import { STONY_REPLIES, STONY_HIDDEN_COMMANDS, writeStonyStore, type StonyPanel, type StonyStore } from "@/lib/stonyProtocol";
 import VintageCommandConsole from "./VintageCommandConsole";
 import StevePersonalTools from "./StevePersonalTools";
 import { NewItemsGuide, ControlDeck } from "./StonyExtras";
 import StarkPrivateArchive from "./StarkPrivateArchive";
+import StonyHiddenArchives from "./StonyHiddenArchives";
 import brooklyn from "@/assets/stony-brooklyn.jpg";
 import "./stony.css";
 
@@ -17,6 +18,7 @@ interface Props {
   input: string; onInput: (text: string) => void; onCommand: (text: string) => void;
   isListening: boolean; isSpeaking: boolean; isLoading: boolean; voiceEnabled: boolean;
   onMic: () => void; onVoice: () => void; onImage: (url: string | null) => void; pendingImage: string | null;
+  onSpeak?: (text: string) => void; onStop?: () => void;
 }
 function AnalogClock({ now }: { now: Date }) {
   return <svg className="stony-clock" viewBox="0 0 80 80" role="img" aria-label={now.toLocaleTimeString()}><circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" />{Array.from({ length: 12 }, (_, i) => <path key={i} d="M40 7V12" stroke="currentColor" transform={`rotate(${i * 30} 40 40)`} />)}<path d="M40 40V22" stroke="currentColor" strokeWidth="3" transform={`rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2} 40 40)`} /><path d="M40 40V14" stroke="currentColor" strokeWidth="2" transform={`rotate(${now.getMinutes() * 6} 40 40)`} /><path d="M40 46V12" stroke="currentColor" opacity=".5" transform={`rotate(${now.getSeconds() * 6} 40 40)`} /><circle cx="40" cy="40" r="3" fill="currentColor" /></svg>;
@@ -65,7 +67,7 @@ export default function StonyProtocolMode(props: Props) {
   commandRef.current = onCommand;
   useEffect(() => { if (panel !== "letter") return; const timer = setTimeout(() => commandRef.current("home"), 20000); return () => clearTimeout(timer); }, [panel]);
   const save = (next: StonyStore) => { onStore(next); setStorageError(writeStonyStore(next) ? "" : "Changes are temporary: this browser could not save them."); };
-  const open = (p: StonyPanel) => onCommand(({ tony: "where's tony", endurance: "i can do this all day", brooklyn: "show me brooklyn", letter: "i love you", language: "language", missions: "mission archive", briefing: "daily briefing", notes: "personal notes", focus: "focus mode" } as Partial<Record<StonyPanel, string>>)[p] || p);
+  const open = (p: StonyPanel) => onCommand(({ ...STONY_HIDDEN_COMMANDS, tony: "where's tony", endurance: "i can do this all day", brooklyn: "show me brooklyn", letter: "i love you", language: "language", missions: "mission archive", briefing: "daily briefing", notes: "personal notes", focus: "focus mode" } as Partial<Record<StonyPanel, string>>)[p] || p);
   const status = isLoading ? "THINKING IT THROUGH" : props.isSpeaking ? "PERSONAL CHANNEL / SPEAKING" : props.isListening ? "ROGERS / LISTENING" : "PERSONAL CHANNEL / STANDING BY";
   const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const today = store.events.filter(e => e.date === localDate);
@@ -79,7 +81,7 @@ export default function StonyProtocolMode(props: Props) {
     reader.onload = () => { if (typeof reader.result === "string") props.onImage(reader.result); };
     reader.readAsDataURL(file);
   };
-  return <section className={`stony-mode ${panel === "letter" ? "stony-letter-state" : ""} ${panel === "focus" ? "stony-focus-state" : ""}`} aria-label="STONY Protocol">
+  return <section className={`stony-mode ${panel === "letter" ? "stony-letter-state" : ""} ${panel === "focus" ? "stony-focus-state" : ""} ${panel === "proposal" ? "stony-proposal-state" : ""}`} aria-label="STONY Protocol">
     <header className="stony-header"><div><p className="stony-label">STARK INDUSTRIES / PRIVATE COMMISSION</p><h1>STONY PROTOCOL</h1><span className="stony-label">PERSONAL ASSISTANCE SYSTEM — S.G. ROGERS</span></div><div className="stony-header-clock"><AnalogClock now={now} /><div><p>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p><span>{now.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" })}</span></div></div><Button variant="ghost" onClick={() => onCommand("mode end")}><ArrowLeft />JARVIS</Button></header>
     <div className="stony-workspace"><StevePersonalTools panel={panel} onCommand={onCommand} /><main className="stony-main">
       {panel === "home" && <div className="stony-home"><p className="stony-label">PROPERTY OF STEVEN GRANT ROGERS</p><VintageCommandConsole status={status} /><h2>Built for you, Cap.</h2><p className="stony-handwriting">For Steve, from Tony.</p><div className="stony-console-foot"><span><i className="stony-indicator is-on" />PERSONAL CHANNEL READY</span><span>MK. I / SERIAL 07-04</span></div></div>}
@@ -93,6 +95,7 @@ export default function StonyProtocolMode(props: Props) {
         {panel === "focus" && <FocusTimer />}
         {panel === "items" && <NewItemsGuide onAsk={onCommand} />}
         {panel === "control" && <ControlDeck />}
+        <StonyHiddenArchives panel={panel} onSpeak={props.onSpeak} onStop={props.onStop} />
         {panel === "language" && <><h2 className="stony-stamp">LANGUAGE PROTOCOL ACTIVATED</h2><div className="stony-switch"><span>OFF</span><span className="stony-switch-on">ON</span></div><p className="stony-handwriting">{STONY_REPLIES.language}</p><Button variant="outline" onClick={() => save({ ...store, language: !store.language })}>{store.language ? "Relax vocabulary filter" : "Enable vocabulary filter"}</Button><p className="stony-label">VOCABULARY FILTER / {store.language ? "ON" : "OFF"}</p></>}
         {panel === "endurance" && <><p className="stony-label">STARK PERSONAL FIELD ASSESSMENT / FICTIONAL</p><h2>STEVEN ROGERS</h2><div className="stony-assessment"><p>ENDURANCE <strong>EXCEPTIONAL</strong></p><p>STUBBORNNESS <strong>OFF THE CHARTS</strong></p></div><p className="stony-handwriting">Yeah, I know.<br />That's what worries me.</p><Button variant="outline" onClick={() => onCommand("focus mode")}>Take a quiet moment</Button></>}
         {panel === "brooklyn" && <><p className="stony-label">BROOKLYN / AN IMAGINED ARCHIVE</p><h2>Something familiar.</h2><img src={brooklyn} alt="Original nostalgic illustration of a Brooklyn street beneath an elevated railway" width={1536} height={1024} loading="lazy" /><div className="stony-map" aria-label="Stylized fictional Brooklyn map"><span>EAST RIVER</span><span>BROOKLYN</span><span>ATLANTIC AVENUE</span></div><div className="stony-timeline"><p><strong>1930s</strong> Brownstone stoops, neighborhood shops, elevated trains.</p><p><strong>1940s</strong> A wartime city, carried here as an imagined keepsake.</p><p><strong>NOW</strong> A familiar corner, rebuilt by Stark engineering.</p></div><p className="stony-label">ORIGINAL ARTWORK / STYLIZED MAP / FICTIONAL PERSONAL NOTES, NOT HISTORICAL EVIDENCE</p></>}

@@ -31,4 +31,12 @@ describe("STONY commands shared by text and speech", () => {
     expect(parseStonyCommand("add event: 2026-11-14 | Study", true)).toEqual({ kind: "event", date: "2026-11-14", text: "Study" });
     expect(parseStonyCommand("add event: 2026-02-31 | Study", true)).toBeNull();
   });
+  it.each([["show me us", "timeline"], ["check my shield", "shield"], ["what didn’t you tell me", "letters"], ["ring", "proposal"]])("unlocks %s only within STONY", (command, panel) => {
+    expect(parseStonyCommand(command, true)).toEqual({ kind: "panel", panel });
+    expect(parseStonyCommand(command, false)).toBeNull();
+  });
+  it("retains all four discovered hidden archives and rejects unknown entries", () => {
+    const stored = { ...emptyStonyStore(), unlocked: ["timeline", "shield", "letters", "proposal", "unknown"] };
+    expect(readStonyStore({ getItem: () => JSON.stringify(stored) }).unlocked).toEqual(["timeline", "shield", "letters", "proposal"]);
+  });
 });

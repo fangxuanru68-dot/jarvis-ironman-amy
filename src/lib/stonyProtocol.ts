@@ -1,4 +1,6 @@
-export type StonyPanel = "home" | "briefing" | "calendar" | "notes" | "missions" | "radio" | "focus" | "language" | "tony" | "endurance" | "brooklyn" | "letter" | "items" | "control";
+export type StonyPanel = "home" | "briefing" | "calendar" | "notes" | "missions" | "radio" | "focus" | "language" | "tony" | "endurance" | "brooklyn" | "letter" | "items" | "control" | "timeline" | "shield" | "letters" | "proposal";
+export const STONY_ARCHIVE_PANELS: StonyPanel[] = ["language", "tony", "endurance", "brooklyn", "letter", "timeline", "shield", "letters", "proposal"];
+export const STONY_HIDDEN_COMMANDS = { timeline: "show me us", shield: "check my shield", letters: "what didn't you tell me", proposal: "ring" } as const;
 export type StonyRecord = { id: string; text: string; date: string };
 export type StonyStore = { notes: StonyRecord[]; events: StonyRecord[]; unlocked: StonyPanel[]; language: boolean };
 export type StonyCommand = { kind: "activate" | "exit" } | { kind: "panel"; panel: StonyPanel } | { kind: "note"; text: string } | { kind: "event"; date: string; text: string };
@@ -9,6 +11,8 @@ export function parseStonyCommand(text: string, active: boolean): StonyCommand |
   const command = value.toLowerCase();
   if (!active) return command === "stony" ? { kind: "activate" } : null;
   if (command === "mode end") return { kind: "exit" };
+  const hiddenPanel = (Object.keys(STONY_HIDDEN_COMMANDS) as (keyof typeof STONY_HIDDEN_COMMANDS)[]).find(panel => STONY_HIDDEN_COMMANDS[panel] === command);
+  if (hiddenPanel) return { kind: "panel", panel: hiddenPanel };
   const panels: Record<string, StonyPanel> = { home: "home", "daily briefing": "briefing", calendar: "calendar", "personal notes": "notes", "show notes": "notes", "read notes": "notes", "mission archive": "missions", radio: "radio", "focus mode": "focus", language: "language", "where's tony": "tony", "wheres tony": "tony", "where is tony": "tony", "i can do this all day": "endurance", "show me brooklyn": "brooklyn", "i love you": "letter", "new items": "items", control: "control" };
   if (panels[command]) return { kind: "panel", panel: panels[command] };
   const note = value.match(/^(?:save note|note|remember)\s*[:\s]\s*(.+)$/i);
@@ -22,14 +26,17 @@ export function readStonyStore(storage: Pick<Storage, "getItem"> = localStorage)
     const value = JSON.parse(storage.getItem(KEY) || "null");
     if (!value || typeof value !== "object") return emptyStonyStore();
     const records = (items: unknown): StonyRecord[] => Array.isArray(items) ? items.filter((r): r is StonyRecord => !!r && typeof r.id === "string" && typeof r.text === "string" && typeof r.date === "string").slice(-100) : [];
-    const eggs: StonyPanel[] = ["language", "tony", "endurance", "brooklyn", "letter"];
-    return { notes: records(value.notes), events: records(value.events), unlocked: Array.isArray(value.unlocked) ? value.unlocked.filter((p: StonyPanel) => eggs.includes(p)) : [], language: value.language === true };
+    return { notes: records(value.notes), events: records(value.events), unlocked: Array.isArray(value.unlocked) ? value.unlocked.filter((p: StonyPanel) => STONY_ARCHIVE_PANELS.includes(p)) : [], language: value.language === true };
   } catch { return emptyStonyStore(); }
 }
 export function writeStonyStore(store: StonyStore, storage: Pick<Storage, "setItem"> = localStorage): boolean {
   try { storage.setItem(KEY, JSON.stringify(store)); return true; } catch { return false; }
 }
 export const STONY_REPLIES: Partial<Record<StonyPanel, string>> = {
+  timeline: "A private projector log, Rogers. Some history, some things I never quite stopped hoping for. Try not to critique the editing.",
+  shield: "Shield diagnostics online. Simulated readings, actual concern. You could try bringing it in before the next catastrophe, Steve.",
+  letters: "Opening the drafts I never sent. No, you don't get to grade my handwriting. Or my emotional timing.",
+  proposal: "Personal contingency unlocked, Steve. For once, this isn't about saving the world.",
   home: "Home sweet over-engineered home, Cap.",
   briefing: "Your briefing, Rogers. Real clock, your own plans. No imaginary satellite network required.",
   calendar: "Your personal calendar, Cap. Kept on this device; no external calendar is connected.",

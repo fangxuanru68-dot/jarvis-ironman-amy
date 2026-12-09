@@ -12,7 +12,14 @@ function ArchiveScene({ scene }: { scene: MemoryFrame['scene'] }) {
 export function OurTimeline() {
   const [privateMode, setPrivateMode] = useState(false); const [index, setIndex] = useState(0); const [playing, setPlaying] = useState(false);
   const frames = privateMode ? privateMemories : canonMemories; const frame = frames[index] ?? frames[0];
-  useEffect(() => { if (!playing) return; const timer = setInterval(() => setIndex(i => { if (i >= frames.length - 1) { setPlaying(false); return i; } return i + 1; }), 6500); return () => clearInterval(timer); }, [playing, frames.length]);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      if (index >= frames.length - 1) setPlaying(false);
+      else setIndex(index + 1);
+    }, 6500);
+    return () => clearTimeout(timer);
+  }, [playing, index, frames.length]);
   if (!frame) return null;
   return <section className="our-timeline" aria-label="Our Timeline"><div className="archive-title"><div><p className="stony-label">PRIVATE ARCHIVE / PROJECTOR LOG</p><h2>Our Timeline</h2></div><svg viewBox="0 0 80 80" className="projector-reel" aria-label="Vintage projector reel" role="img"><circle cx="40" cy="40" r="36" /><circle cx="40" cy="40" r="6" />{[0, 72, 144, 216, 288].map(angle => <circle key={angle} cx="40" cy="18" r="9" transform={`rotate(${angle} 40 40)`} />)}</svg></div><div className="archive-tabs" aria-label="Timeline collection">{['CANON TIMELINE', 'AU / PRIVATE TIMELINE'].map((label, i) => <Button key={label} variant="ghost" aria-pressed={privateMode === Boolean(i)} onClick={() => { setPrivateMode(Boolean(i)); setIndex(0); setPlaying(false); }}>{label}</Button>)}</div><div className="film-screen" key={`${privateMode}-${index}`}><ArchiveScene scene={frame.scene} /><div className="film-caption"><span className="stony-label">{frame.era} / FRAME {String(index + 1).padStart(2, '0')}</span><h3>{frame.title}</h3><p>{frame.summary}</p></div></div><p className="stony-label">{privateMode ? 'ORIGINAL ALTERNATE-UNIVERSE FICTION' : 'MCU EVENT SUMMARIES / ALL PRIVATE NOTES ARE IMAGINED, NOT CANON'}</p><div className="private-note"><span className="stony-label">TONY’S PRIVATE NOTE</span><p className="stony-handwriting">{frame.note}</p></div><div className="timeline-markers">{frames.map((f, i) => <Button variant="ghost" key={f.title} aria-label={f.title} aria-pressed={i === index} onClick={() => { setIndex(i); setPlaying(false); }}><span>{String(i + 1).padStart(2, '0')}</span><span>{f.title}</span></Button>)}</div><div className="archive-controls"><Button variant="ghost" size="icon" aria-label="Previous memory" disabled={index === 0} onClick={() => { setIndex(index - 1); setPlaying(false); }}><ChevronLeft /></Button><Button variant="outline" onClick={() => { if (index === frames.length - 1) setIndex(0); setPlaying(!playing); }}>{playing ? <Pause /> : <Play />}{playing ? 'Pause reel' : 'Play all'}</Button><Button variant="ghost" size="icon" aria-label="Next memory" disabled={index === frames.length - 1} onClick={() => { setIndex(index + 1); setPlaying(false); }}><ChevronRight /></Button></div></section>;
 }
@@ -32,7 +39,13 @@ export function ShieldDiagnostics() {
 export function LettersNeverSent() {
   const [unlocked, setUnlocked] = useState(false); const [selected, setSelected] = useState<number | null>(null); const [visible, setVisible] = useState(0); const [archived, setArchived] = useState<number[]>([]);
   const letter = selected === null ? null : unsentLetters[selected];
-  useEffect(() => { if (!letter) return; setVisible(0); const timer = setInterval(() => setVisible(n => Math.min(n + 1, letter.lines.length)), 1600); return () => clearInterval(timer); }, [letter]);
+  useEffect(() => { setVisible(0); }, [letter]);
+  useEffect(() => {
+    if (!letter || visible >= letter.lines.length) return;
+    const previousLine = letter.lines[visible - 1] ?? '';
+    const timer = setTimeout(() => setVisible(n => n + 1), previousLine.includes('I love you') || previousLine.includes('already gone') ? 3000 : 1600);
+    return () => clearTimeout(timer);
+  }, [letter, visible]);
   return <section className="letters-room" aria-label="Letters Never Sent"><p className="stony-label">PRIVATE ARCHIVE / AUTHORIZED USER: STEVE ROGERS</p><h2>Letters Never Sent</h2>{!unlocked ? <div className="locked-drawer"><Mail className="sealed-envelope" size={90} /><p className="stony-label">UNSENT LETTERS / STARK SEAL</p><p className="stony-handwriting">Not everything made it out of the drafts folder.</p><Button variant="outline" onClick={() => setUnlocked(true)}><LockKeyhole />Unlock drawer</Button></div> : !letter ? <div className="letter-drawer">{unsentLetters.map((l, i) => <Button key={l.title} variant="ghost" onClick={() => setSelected(i)}><Mail /><span>{l.title}<small>{l.era}</small></span>{archived.includes(i) && <Check />}</Button>)}</div> : <><Button variant="ghost" onClick={() => setSelected(null)}><ArrowLeft />Back to archive</Button><article className="unfolded-letter" key={selected}><p className="stony-label">{letter.era}</p><h3>{letter.title}</h3><div aria-live="polite">{letter.lines.slice(0, visible).map((line, i) => <p key={i} className="letter-line">{line}</p>)}</div>{visible < letter.lines.length && <Button variant="ghost" onClick={() => setVisible(letter.lines.length)}>Reveal full letter</Button>}</article><div className="archive-controls"><Button variant="outline" onClick={() => { if (selected !== null) setArchived(a => [...new Set([...a, selected])]); setSelected(null); }}><Mail />Archive this</Button><Button variant="ghost" onClick={() => setVisible(0)}><RotateCcw />Read again</Button></div></>}<p className="stony-label">ORIGINAL AU LETTERS / FICTIONAL TONY–STEVE ROMANCE / NOT MCU CANON</p></section>;
 }
 export function ProposalProtocol({ onSpeak, onStop }: Omit<Props, 'panel'>) {

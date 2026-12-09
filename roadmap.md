@@ -5,3 +5,5 @@
 - [x] Separate tool drafts, finish attachment feedback and clean up radio audio resources.
 - [x] Test calendar, archives, focus, persistence, real image replies and desktop/mobile layouts.
 - [ ] Verify real microphone recognition and audible speech on the user's device (requires device access).
+- [x] Finish STONY hidden timeline, shield diagnostics, unsent letters and proposal triggers, presentation and speech.
+- [x] Test all four hidden interactions and verify desktop/mobile rendering and mode restoration.
