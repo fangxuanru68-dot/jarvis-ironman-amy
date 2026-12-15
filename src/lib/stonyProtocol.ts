@@ -1,9 +1,10 @@
+import type { MemoryAction } from './stonyTimeline';
 export type StonyPanel = "home" | "briefing" | "calendar" | "notes" | "missions" | "radio" | "focus" | "language" | "tony" | "endurance" | "brooklyn" | "letter" | "items" | "control" | "timeline" | "shield" | "letters" | "proposal";
 export const STONY_ARCHIVE_PANELS: StonyPanel[] = ["language", "tony", "endurance", "brooklyn", "letter", "timeline", "shield", "letters", "proposal"];
 export const STONY_HIDDEN_COMMANDS = { timeline: "show me us", shield: "check my shield", letters: "what didn't you tell me", proposal: "ring" } as const;
 export type StonyRecord = { id: string; text: string; date: string };
 export type StonyStore = { notes: StonyRecord[]; events: StonyRecord[]; unlocked: StonyPanel[]; language: boolean };
-export type StonyCommand = { kind: "activate" | "exit" } | { kind: "panel"; panel: StonyPanel } | { kind: "note"; text: string } | { kind: "event"; date: string; text: string };
+export type StonyCommand = { kind: "activate" | "exit" } | { kind: "panel"; panel: StonyPanel } | { kind: "memory"; action: MemoryAction } | { kind: "note"; text: string } | { kind: "event"; date: string; text: string };
 const KEY = "stark.stony.personal.v1";
 export const emptyStonyStore = (): StonyStore => ({ notes: [], events: [], unlocked: [], language: false });
 export function parseStonyCommand(text: string, active: boolean): StonyCommand | null {
@@ -11,9 +12,11 @@ export function parseStonyCommand(text: string, active: boolean): StonyCommand |
   const command = value.toLowerCase();
   if (!active) return command === "stony" ? { kind: "activate" } : null;
   if (command === "mode end") return { kind: "exit" };
+  const memoryActions: Record<string, MemoryAction> = { "play memories": "play", "pause memory": "pause", "next memory": "next", "previous memory": "previous", "tony's note": "note", "show the ring": "ring", "play the last message": "last" };
+  if (memoryActions[command]) return { kind: "memory", action: memoryActions[command] };
   const hiddenPanel = (Object.keys(STONY_HIDDEN_COMMANDS) as (keyof typeof STONY_HIDDEN_COMMANDS)[]).find(panel => STONY_HIDDEN_COMMANDS[panel] === command);
   if (hiddenPanel) return { kind: "panel", panel: hiddenPanel };
-  const panels: Record<string, StonyPanel> = { home: "home", "daily briefing": "briefing", calendar: "calendar", "personal notes": "notes", "show notes": "notes", "read notes": "notes", "mission archive": "missions", radio: "radio", "focus mode": "focus", language: "language", "where's tony": "tony", "wheres tony": "tony", "where is tony": "tony", "i can do this all day": "endurance", "show me brooklyn": "brooklyn", "i love you": "letter", "new items": "items", control: "control" };
+  const panels: Record<string, StonyPanel> = { home: "home", "back to stony": "home", "our story": "timeline", "play our memories": "timeline", "daily briefing": "briefing", calendar: "calendar", "personal notes": "notes", "show notes": "notes", "read notes": "notes", "mission archive": "missions", radio: "radio", "focus mode": "focus", language: "language", "where's tony": "tony", "wheres tony": "tony", "where is tony": "tony", "i can do this all day": "endurance", "show me brooklyn": "brooklyn", "i love you": "letter", "new items": "items", control: "control" };
   if (panels[command]) return { kind: "panel", panel: panels[command] };
   const note = value.match(/^(?:save note|note|remember)\s*[:\s]\s*(.+)$/i);
   if (note?.[1]) return { kind: "note", text: note[1].trim().slice(0, 2000) };

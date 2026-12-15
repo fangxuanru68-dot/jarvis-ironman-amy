@@ -72,3 +72,56 @@
 @media (min-width: 1700px) { .shield-station { grid-template-columns: 140px minmax(200px, 1fr) 150px; align-items: center; }.diagnostic-stats { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .film-caption { padding: 10px; }.archive-title h2 { font-size: 22px; }.unfolded-letter { padding: 16px; }.proposal-dialogue .archive-controls { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .stony-mode .presentation-ring, .stony-mode .box-lid { transition: none; } }
+
+/* The private reel is scoped to STONY; the surrounding JARVIS background stays intact. */
+.memory-room { --memory-alert: 12 42% 61%; }
+.memory-room .archive-title h2 { font-size: clamp(25px, 3vw, 39px); margin: 6px 0; letter-spacing: -.04em; }
+.memory-room .memory-dedication { font-size: 15px; margin: 0; }
+.memory-edition { flex-shrink: 0; text-align: right; font-size: 8px; letter-spacing: .12em; color: hsl(var(--primary)); border: 1px solid hsl(var(--border)); padding: 8px; transform: rotate(2deg); }
+.stony-document p.memory-disclaimer { font-size: 9px; line-height: 1.7; color: hsl(var(--muted-foreground)); border-bottom: 1px solid hsl(var(--border)); padding-bottom: 12px; }
+.memory-projection { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 18px; align-items: center; }
+.memory-machine { position: relative; text-align: center; }
+.memory-projector { width: 100%; fill: hsl(var(--secondary)); stroke: hsl(var(--primary)); stroke-width: 2; position: relative; z-index: 1; }
+.memory-reel { animation: stony-turn 8s linear infinite; animation-play-state: paused; }
+.is-playing .memory-reel { animation-play-state: running; }
+.memory-machine strong { display: block; font: 14px Georgia, serif; margin-top: 14px; color: hsl(var(--primary)); }
+.memory-beam { position: absolute; width: 160px; height: 180px; top: 18%; left: 70%; clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%); background: linear-gradient(90deg, hsl(var(--primary) / .18), transparent); pointer-events: none; opacity: .4; }
+.memory-playing .memory-beam { opacity: 1; }
+.memory-room .film-screen { position: relative; border: 1px solid hsl(var(--border)); border-block: 8px double hsl(var(--border)); box-shadow: var(--stony-shadow); background: hsl(var(--background) / .65); }
+.memory-frame-top { display: flex; justify-content: space-between; padding: 8px 12px; font-size: 8px; color: hsl(var(--primary)); letter-spacing: .1em; }
+.memory-still { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: hsl(var(--background)); filter: saturate(.7) contrast(.96); }
+.memory-artwork { position: relative; color: hsl(var(--primary)); background: linear-gradient(135deg, hsl(var(--secondary) / .7), hsl(var(--background))); }
+.memory-artwork svg { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.memory-art-lines { fill: hsl(var(--primary) / .025); stroke: currentColor; stroke-width: 1.7; }
+.memory-art-rule { stroke: hsl(var(--primary) / .2); }
+.memory-artwork > span { position: absolute; bottom: 8px; left: 12px; font-size: 7px; }
+.memory-silence-year { fill: hsl(var(--muted-foreground)); font: 28px Georgia, serif; letter-spacing: 8px; }
+.memory-room .film-caption { padding: 12px 16px; }
+.stony-document .memory-room .film-caption h3 { font-family: Georgia, serif; font-size: 23px; font-weight: normal; margin: 5px 0 10px; }
+.memory-relationship { display: block; color: hsl(var(--stony-cyan)); font-size: 8px; letter-spacing: .08em; border-bottom: 1px solid hsl(var(--border)); padding-bottom: 10px; }
+.stony-document p.memory-source-label { font-size: 8px; color: hsl(var(--primary)); letter-spacing: .1em; margin: 12px 0 0; }
+.memory-room .film-caption p { font-size: 11px; margin: 6px 0; }
+.memory-diary { margin: 20px 0; border: 1px solid hsl(var(--border)); border-left: 3px solid hsl(var(--primary)); padding: 16px; background: linear-gradient(105deg, hsl(var(--stony-paper) / .06), transparent); }
+.memory-diary > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; }
+.memory-diary > .stony-handwriting { font-size: 19px; }
+.memory-diary-page { padding: 16px 18px; margin-top: 10px; background: hsl(var(--stony-paper)); color: hsl(var(--stony-ink)); box-shadow: var(--stony-shadow); transform: rotate(-.4deg); }
+.memory-diary-page p { font: 15px/1.95 Georgia, serif; }
+.memory-diary-page > span { font: italic 20px Georgia, serif; display: block; text-align: right; }
+.memory-interactions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.memory-interactions button { white-space: normal; height: auto; min-height: 36px; }
+.memory-interactions > p, .memory-interactions > span { flex-basis: 100%; }
+.memory-filmstrip { margin-top: 20px; border-block: 6px dotted hsl(var(--border)); padding: 10px 0; }
+.memory-filmstrip button { height: 90px; flex-basis: 133px; text-align: center; border: 1px solid hsl(var(--border)); border-radius: 0; }
+.memory-filmstrip small { font-size: 7px; }
+.memory-fracture .film-screen { border-color: hsl(var(--memory-alert)); animation: archive-film-jump .5s ease both, memory-burn 2s ease both; }
+.memory-fracture .memory-frame-top, .memory-damage { color: hsl(var(--memory-alert)); }
+.memory-crack { stroke: hsl(var(--memory-alert)); stroke-width: 4; }
+.memory-damage { border: 1px dashed hsl(var(--memory-alert) / .6); padding: 10px; font-size: 9px !important; }
+.memory-shield .film-screen { box-shadow: 0 0 30px hsl(var(--primary) / .12); }
+.memory-reactor .memory-artwork { animation: memory-last-light 7s ease forwards; }
+.memory-ended .memory-machine { opacity: .45; }
+.memory-ended .memory-beam { opacity: 0; }
+@keyframes memory-burn { 0% { filter: brightness(.4); } 45% { filter: brightness(1.12); } 100% { filter: brightness(1); } }
+@keyframes memory-last-light { 0% { opacity: 1; } 100% { opacity: .4; } }
+@media (max-width: 640px) { .memory-projection { grid-template-columns: minmax(0, 1fr); gap: 10px; }.memory-machine { display: flex; align-items: center; gap: 12px; text-align: left; }.memory-projector { width: 58px; }.memory-machine strong { margin: 0; font-size: 12px; }.memory-beam { display: none; }.memory-edition { font-size: 6px; padding: 5px; }.memory-room .archive-title { gap: 6px; }.memory-room .archive-title h2 { font-size: 25px; }.memory-diary { padding: 12px; }.memory-diary-page { padding: 12px; } }
+@media (prefers-reduced-motion: reduce) { .memory-room *, .memory-room *::before, .memory-room *::after { animation: none !important; transition: none !important; } }

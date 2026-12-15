@@ -102,6 +102,7 @@ const JarvisChat = () => {
   const doomActive = intelligenceMode === "doom";
   const [stonyActive, setStonyActive] = useState(false);
   const stonyRef = useRef(false);
+  const [stonyMemoryCue, setStonyMemoryCue] = useState<import("@/lib/stonyTimeline").MemoryCue>();
   const [stonyPanel, setStonyPanel] = useState<StonyPanel>("home");
   const [stonyStore, setStonyStore] = useState<StonyStore>(readStonyStore);
   const [stonyImage, setStonyImage] = useState<string | null>(null);
@@ -402,7 +403,13 @@ const JarvisChat = () => {
         shouldSpeak = previousVoice.current;
         profile = doomActive ? "doom" : "jarvis";
         response = "STONY personal channel closed. Previous interface and conversation restored.";
+      } else if (stonyCommand?.kind === "memory") {
+        setStonyPanel("timeline");
+        setStonyMemoryCue(previous => ({ action: stonyCommand.action, serial: (previous?.serial || 0) + 1 }));
+        response = "Private projector command received, Rogers.";
+        shouldSpeak = false;
       } else if (stonyCommand?.kind === "panel") {
+        setStonyMemoryCue(undefined);
         const panel = stonyCommand.panel;
         setStonyPanel(panel);
         if (STONY_ARCHIVE_PANELS.includes(panel)) {
@@ -1411,7 +1418,7 @@ const JarvisChat = () => {
 
       </div>
       {stonyActive && <StonyProtocolMode
-        panel={stonyPanel} store={stonyStore} onStore={setStonyStore}
+        memoryCue={stonyMemoryCue} panel={stonyPanel} store={stonyStore} onStore={setStonyStore}
         messages={messages} input={input} onInput={setInput}
         onCommand={text => { void sendMessage(text); }}
         isListening={isListening} isSpeaking={isSpeaking} isLoading={isLoading}

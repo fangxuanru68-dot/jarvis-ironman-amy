@@ -1,28 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, LockKeyhole, Mail, Pause, Play, RotateCcw, Check, ScanLine, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { canonMemories, privateMemories, unsentLetters, proposalOpening, proposalSpeeches, proposalAccepted, proposalRetry, type MemoryFrame } from '@/lib/stonyArchives';
+import { unsentLetters, proposalOpening, proposalSpeeches, proposalAccepted, proposalRetry } from '@/lib/stonyArchives';
 import type { StonyPanel } from '@/lib/stonyProtocol';
 import './stony-archives.css';
+import { OurTimeline } from './StonyTimeline';
+import type { MemoryCue } from '@/lib/stonyTimeline';
+export { OurTimeline } from './StonyTimeline';
 
-type Props = { panel: StonyPanel; onSpeak?: (text: string) => void; onStop?: () => void };
-function ArchiveScene({ scene }: { scene: MemoryFrame['scene'] }) {
-  return <svg viewBox="0 0 600 240" className="archive-scene" role="img" aria-label={`Original ${scene} archival illustration`}><path className="scene-grid" d="M0 200H600M0 220H600M100 0V240M200 0V240M300 0V240M400 0V240M500 0V240" />{scene === 'city' || scene === 'tower' ? <g className="scene-lines"><path d="M45 200V100H90V200M120 200V70H165V200M210 200V115H250V200M285 200V45H330V200M390 200V90H450V200M480 200V130H540V200" /><path d="M290 45L310 15L330 45M55 115H80M130 90H155M130 110H155M400 110H440M400 130H440M295 70H320M295 95H320" /></g> : scene === 'workshop' ? <g className="scene-lines"><path d="M70 190H530M90 190V230M510 190V230M140 190L155 100L205 75L235 110L210 135M235 110L290 105L320 160M340 190V85H490V190M355 100H475V165H355Z" /><circle cx="215" cy="163" r="20" /><circle cx="215" cy="163" r="11" /></g> : scene === 'fracture' ? <g className="scene-lines"><circle cx="210" cy="120" r="72" /><circle cx="210" cy="120" r="55" /><path d="M355 55L440 100L410 180L320 180L295 100ZM300 10L280 60L315 95L270 145L300 195L280 240" /></g> : <g className="scene-lines"><path d="M110 200V95L210 35L310 95V200ZM135 110H185V160H135ZM240 130H285V200M370 170H530M390 170V205M510 170V205M405 170V130H430V170M470 170V130H495V170" /><circle cx="200" cy="77" r="13" /></g>}<path className="scene-scan" d="M15 215H585" /></svg>;
-}
-export function OurTimeline() {
-  const [privateMode, setPrivateMode] = useState(false); const [index, setIndex] = useState(0); const [playing, setPlaying] = useState(false);
-  const frames = privateMode ? privateMemories : canonMemories; const frame = frames[index] ?? frames[0];
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => {
-      if (index >= frames.length - 1) setPlaying(false);
-      else setIndex(index + 1);
-    }, 6500);
-    return () => clearTimeout(timer);
-  }, [playing, index, frames.length]);
-  if (!frame) return null;
-  return <section className="our-timeline" aria-label="Our Timeline"><div className="archive-title"><div><p className="stony-label">PRIVATE ARCHIVE / PROJECTOR LOG</p><h2>Our Timeline</h2></div><svg viewBox="0 0 80 80" className="projector-reel" aria-label="Vintage projector reel" role="img"><circle cx="40" cy="40" r="36" /><circle cx="40" cy="40" r="6" />{[0, 72, 144, 216, 288].map(angle => <circle key={angle} cx="40" cy="18" r="9" transform={`rotate(${angle} 40 40)`} />)}</svg></div><div className="archive-tabs" aria-label="Timeline collection">{['CANON TIMELINE', 'AU / PRIVATE TIMELINE'].map((label, i) => <Button key={label} variant="ghost" aria-pressed={privateMode === Boolean(i)} onClick={() => { setPrivateMode(Boolean(i)); setIndex(0); setPlaying(false); }}>{label}</Button>)}</div><div className="film-screen" key={`${privateMode}-${index}`}><ArchiveScene scene={frame.scene} /><div className="film-caption"><span className="stony-label">{frame.era} / FRAME {String(index + 1).padStart(2, '0')}</span><h3>{frame.title}</h3><p>{frame.summary}</p></div></div><p className="stony-label">{privateMode ? 'ORIGINAL ALTERNATE-UNIVERSE FICTION' : 'MCU EVENT SUMMARIES / ALL PRIVATE NOTES ARE IMAGINED, NOT CANON'}</p><div className="private-note"><span className="stony-label">TONY’S PRIVATE NOTE</span><p className="stony-handwriting">{frame.note}</p></div><div className="timeline-markers">{frames.map((f, i) => <Button variant="ghost" key={f.title} aria-label={f.title} aria-pressed={i === index} onClick={() => { setIndex(i); setPlaying(false); }}><span>{String(i + 1).padStart(2, '0')}</span><span>{f.title}</span></Button>)}</div><div className="archive-controls"><Button variant="ghost" size="icon" aria-label="Previous memory" disabled={index === 0} onClick={() => { setIndex(index - 1); setPlaying(false); }}><ChevronLeft /></Button><Button variant="outline" onClick={() => { if (index === frames.length - 1) setIndex(0); setPlaying(!playing); }}>{playing ? <Pause /> : <Play />}{playing ? 'Pause reel' : 'Play all'}</Button><Button variant="ghost" size="icon" aria-label="Next memory" disabled={index === frames.length - 1} onClick={() => { setIndex(index + 1); setPlaying(false); }}><ChevronRight /></Button></div></section>;
-}
+type Props = { panel: StonyPanel; cue?: MemoryCue; onCommand?: (text: string) => void; onSpeak?: (text: string) => void; onStop?: () => void };
 const shieldViews = ['Exterior scan', 'Structural layers', 'Impact history', 'Return physics', "Tony’s notes"];
 const shieldReports = [
   ['EXTERIOR SCAN', 'Cosmetic scratches: Steve says they add character.', "This thing is more durable than half my early suits. Don’t tell my father."],
@@ -55,8 +41,8 @@ export function ProposalProtocol({ onSpeak, onStop }: Omit<Props, 'panel'>) {
   useEffect(() => { if (!retrying) return; const timer = setTimeout(() => { setRevision(1); setRetrying(false); voice.current?.(proposalSpeeches[1]); }, 3500); return () => clearTimeout(timer); }, [retrying]);
   return <section className={`proposal-room ${opened ? 'proposal-open' : ''} ${accepted ? 'proposal-accepted' : ''}`} aria-label="Proposal Protocol"><p className="stony-label">PERSONAL CONTINGENCY / NO. 001</p><h2>Proposal Protocol</h2><p className="stony-handwriting">{proposalOpening}</p><div className="ring-compartment"><svg viewBox="0 0 360 260" role="img" aria-label="Engraved mechanical ring presentation box"><g className="ring-halo"><ellipse cx="180" cy="126" rx="113" ry="74" /><ellipse cx="180" cy="126" rx="127" ry="84" strokeDasharray="3 10" /></g><path className="box-lid" d="M80 195V103L180 77L280 103V195Z" /><path className="ring-box" d="M80 195L180 165L280 195V225L180 252L80 225ZM80 195L180 224L280 195M180 224V252" /><g className="presentation-ring"><ellipse className="ring-band" cx="180" cy="135" rx="37" ry="45" /><ellipse className="ring-band" cx="180" cy="135" rx="28" ry="36" /><path className="ring-stone" d="M160 89L170 72H190L200 89L180 107ZM160 89H200M170 72L180 107L190 72" /></g></svg></div><small>Property of Anthony Edward Stark.<br />Intended for Steve Rogers. Do not touch.</small>{opened && <div className="proposal-dialogue" aria-live="polite">{accepted ? <><h3>FUTURE / CONFIRMED</h3><p className="stony-handwriting">{proposalAccepted}</p><p>Don’t make me repeat the speech. I barely survived it once.</p></> : <><p>{retrying ? proposalRetry : proposalSpeeches[revision]}</p><div className="archive-controls"><Button variant="outline" disabled={retrying} onClick={() => { setAccepted(true); voice.current?.(`${proposalAccepted} Don’t make me repeat the speech. I barely survived it once.`); }}><Check />YES</Button><Button variant="ghost" disabled={retrying} onClick={() => { setRetrying(true); voice.current?.(proposalRetry); }}><RotateCcw />ASK AGAIN, BUT BETTER</Button></div></>}{accepted && <><Button variant="ghost" onClick={() => setNote(!note)} aria-expanded={note}><Mail />A secondary note</Button>{note && <p className="private-note stony-handwriting">I knew if I just handed you a ring, you’d stare at it like it was unexploded ordnance.</p>}</>}</div>}<p className="stony-label">FICTIONAL AU PROPOSAL / NOT MCU CANON</p></section>;
 }
-export default function StonyHiddenArchives({ panel, onSpeak, onStop }: Props) {
-  if (panel === 'timeline') return <OurTimeline />;
+export default function StonyHiddenArchives({ panel, onSpeak, onStop, cue, onCommand }: Props) {
+  if (panel === 'timeline') return <OurTimeline cue={cue} onCommand={onCommand} onSpeak={onSpeak} onStop={onStop} />;
   if (panel === 'shield') return <ShieldDiagnostics />;
   if (panel === 'letters') return <LettersNeverSent />;
   if (panel === 'proposal') return <ProposalProtocol onSpeak={onSpeak} onStop={onStop} />;
