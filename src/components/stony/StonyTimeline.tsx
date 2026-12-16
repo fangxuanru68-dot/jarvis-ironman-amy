@@ -14,7 +14,7 @@ function Projector({ playing }: { playing: boolean }) {
 function MemoryArtwork({ chapter }: { chapter: StoryChapter }) {
   const [failed, setFailed] = useState(false);
   if (!chapter.image || failed) return null;
-  return <img className="memory-still" src={chapter.image} alt={chapter.imageAlt || chapter.title} onError={() => setFailed(true)} />;
+  return <div className="memory-artwork-wrap"><img className="memory-still" src={chapter.image} alt={chapter.imageAlt || chapter.title} onError={() => setFailed(true)} />{chapter.imageKind === 'original' && <span className="memory-original-label">ORIGINAL ARTWORK / NOT A FILM STILL</span>}</div>;
 }
 export function OurTimeline({ cue, onCommand, onSpeak, onStop }: Props) {
   const [canonOnly, setCanonOnly] = useState(false);

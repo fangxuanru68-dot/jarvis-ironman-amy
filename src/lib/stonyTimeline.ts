@@ -3,15 +3,27 @@ import towerParty from '@/assets/stony-tower-party.png.asset.json';
 import civilWar from '@/assets/stony-civil-war.png.asset.json';
 import shieldReturn from '@/assets/stony-shield-return.png.asset.json';
 import memorial from '@/assets/stony-memorial.png.asset.json';
+import chapterData from '@/data/stony/chapters.json';
+import ch02 from '@/assets/stony-ch02.svg.asset.json';
+import ch03 from '@/assets/stony-ch03.svg.asset.json';
+import ch05 from '@/assets/stony-ch05.svg.asset.json';
+import ch07 from '@/assets/stony-ch07.svg.asset.json';
+import ch08 from '@/assets/stony-ch08.svg.asset.json';
+import ch10 from '@/assets/stony-ch10.svg.asset.json';
+import ch12 from '@/assets/stony-ch12.svg.asset.json';
+
+const originalArtwork: Record<string, { url: string }> = { ch02, ch03, ch05, ch07, ch08, ch10, ch12 };
 export type MemoryAction = 'play' | 'pause' | 'next' | 'previous' | 'note' | 'ring' | 'last';
 export type MemoryCue = { action: MemoryAction; serial: number };
 export type StoryChapter = {
   id: string; year: string; title: string; status: 'CANON EVENT' | 'AU MEMORY' | 'CANON + AU';
   film?: string; movieEvent?: string; story: string; note: string; diary: string;
   relationship: string; scene: 'meeting' | 'city' | 'workshop' | 'party' | 'fracture' | 'letters' | 'silence' | 'shield' | 'ring' | 'reactor' | 'home';
-  image?: string; imageAlt?: string;
+  image?: string; imageAlt?: string; imageKind?: 'still' | 'original';
+  sourceId: string; steveReply: string; choices: string[]; durationSec: number;
 };
-export const storyChapters: StoryChapter[] = [
+type NarrativeChapter = Omit<StoryChapter, 'sourceId' | 'steveReply' | 'choices' | 'durationSec' | 'imageKind'>;
+const narrativeChapters: NarrativeChapter[] = [
   {
     id: 'first-contact', image: firstContact.url, imageAlt: 'Tony Stark and Steve Rogers aboard the helicarrier — The Avengers', year: '2012', title: 'First Contact', status: 'CANON EVENT', film: 'The Avengers (2012)', scene: 'meeting', relationship: '01 / FRICTION → CURIOSITY',
     movieEvent: 'On the helicarrier, Steve and Tony clash over duty, sacrifice and what makes a hero. Their first alliance is anything but comfortable.',
@@ -93,6 +105,22 @@ export const storyChapters: StoryChapter[] = [
     diary: 'I made this simple on purpose. You can come back. You can also leave. There is no alarm for that, no disappointed voice, no mission to complete. Open the curtains. Put on one of those terrible records. Have a life that is not entirely about what you lost. I loved you. That was never supposed to be another thing you had to carry alone. — Tony',
   },
 ];
+
+export const storyChapters: StoryChapter[] = narrativeChapters.map((chapter, index) => {
+  const source = chapterData[index];
+  const artwork = originalArtwork[source.id];
+  return {
+    ...chapter,
+    sourceId: source.id,
+    note: source.tonyNote,
+    steveReply: source.steveReply,
+    choices: source.choices,
+    durationSec: source.durationSec,
+    image: chapter.image || artwork?.url,
+    imageAlt: chapter.image ? chapter.imageAlt : artwork ? `${source.title} — original story illustration` : undefined,
+    imageKind: chapter.image ? 'still' : artwork ? 'original' : undefined,
+  };
+});
 
 export function moveMemoryIndex(index: number, action: 'next' | 'previous', count: number): number {
   return Math.max(0, Math.min(count - 1, index + (action === 'next' ? 1 : -1)));
