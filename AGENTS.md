@@ -10,4 +10,4 @@
 - Keep the twelve-chapter STONY story in a typed data module and its projector in a separate component; canon-only view omits all original romantic interpretation.
 - Route timeline controls through the shared STONY parser using serialised cues; this keeps spoken and typed navigation identical without replacing the conversation pipeline.
 
-- Render only approved movie stills in the STONY memory projector; missing or failed images render nothing so text-only chapters never receive substitute artwork.
+- Render the five approved movie stills only in their matching STONY chapters; use the expansion pack's labeled original SVG illustrations for the other seven chapters, and never replace a failed movie still with substitute artwork.

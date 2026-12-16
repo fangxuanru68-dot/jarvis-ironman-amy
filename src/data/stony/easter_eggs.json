@@ -1,0 +1,56 @@
+[
+  {
+    "trigger": "teach me to dance",
+    "title": "The Dance We Owed Each Other",
+    "zh": "欠你的那支舞",
+    "effect": "复古跳舞机，地面出现脚步位置示意，Tony 原创语音带 Steve 学会慢舞。",
+    "response": "You waited a lifetime for a dance. Lucky for you, I'm very good at improvising.",
+    "visual": "金色唱片、两双鞋的影子、地面脚步点",
+    "unlock": "after ch04"
+  },
+  {
+    "trigger": "coffee, not a date",
+    "title": "Coffee, Not a Date",
+    "zh": "这当然不是约会",
+    "effect": "工坊咖啡杯与两道对话气泡，调出 CH03 私密录音。",
+    "response": "It's coffee, Rogers. Just coffee. Nobody said anything about how long you could stay.",
+    "visual": "两只咖啡杯热气汇合",
+    "unlock": "after ch03"
+  },
+  {
+    "trigger": "did you keep the phone",
+    "title": "One Number",
+    "zh": "始终没删掉的号码",
+    "effect": "复古电话拨号盘动画，展示一条始终未拨出的模拟草稿。",
+    "response": "I kept the number. I told myself it was practical. I lied.",
+    "visual": "黄铜拨号盘、未拨号码的空白卡片",
+    "unlock": "after ch07"
+  },
+  {
+    "trigger": "what if we had more time",
+    "title": "A Future in Draft",
+    "zh": "没有完成的未来",
+    "effect": "打开隐藏 AU 未来设计草稿：两人同居的客厅、旅行清单与未举行的婚礼，请明确标记从未发生。",
+    "response": "We could've been spectacularly ordinary, Steve. I think I would've liked that.",
+    "visual": "蓝图式家居剪影、日历、婚戒草图",
+    "unlock": "after ch10"
+  },
+  {
+    "trigger": "stay with me",
+    "title": "Stay",
+    "zh": "请再陪我一会儿",
+    "effect": "暂停放映，保留安静台灯与投影机轻响，显示原创文字而非声称 Tony 真正在线。",
+    "response": "This is only a recording, Cap. But you can stay as long as you need.",
+    "visual": "暖灯、静止胶片、低频光脉冲",
+    "unlock": "any"
+  },
+  {
+    "trigger": "proof that tony stark has a heart",
+    "title": "Heart Archive",
+    "zh": "证明他有颗心",
+    "effect": "调出发光反应堆示意图和 Tony 的赠礼记录，作为完整故事通关奖励。",
+    "response": "Turns out the evidence was right there the whole time. You kept finding it.",
+    "visual": "金属胸口能量装置与细小档案标签",
+    "unlock": "after ch12"
+  }
+]
