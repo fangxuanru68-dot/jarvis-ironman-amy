@@ -7,6 +7,8 @@
 - [ ] Verify real microphone recognition and audible speech on the user's device (requires device access).
 - [x] Finish STONY hidden timeline, shield diagnostics, unsent letters and proposal triggers, presentation and speech.
 - [x] Test all four hidden interactions and verify desktop/mobile rendering and mode restoration.
-- [ ] Expand show me us into a movie-grounded twelve-chapter Tony diary and verify controls and commands.
+- [x] Expand show me us into a movie-grounded twelve-chapter Tony diary and verify controls and commands.
 
-- [ ] Bind the five user-approved movie images to their story chapters.
+- [x] Bind the five user-approved movie images to their story chapters.
+
+- [x] Omit substitute artwork when a memory chapter has no movie still or its image fails to load.

@@ -39,4 +39,8 @@ describe("STONY commands shared by text and speech", () => {
     const stored = { ...emptyStonyStore(), unlocked: ["timeline", "shield", "letters", "proposal", "unknown"] };
     expect(readStonyStore({ getItem: () => JSON.stringify(stored) }).unlocked).toEqual(["timeline", "shield", "letters", "proposal"]);
   });
+  it.each([["play memories", "play"], ["pause memory", "pause"], ["next memory", "next"], ["previous memory", "previous"], ["tony's note", "note"], ["show the ring", "ring"], ["play the last message", "last"]])("shares the %s memory cue between typed and spoken commands", (command, action) => {
+    expect(parseStonyCommand(command, true)).toEqual({ kind: "memory", action });
+    expect(parseStonyCommand(command, false)).toBeNull();
+  });
 });

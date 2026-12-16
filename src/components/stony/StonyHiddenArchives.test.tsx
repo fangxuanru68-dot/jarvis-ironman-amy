@@ -11,12 +11,12 @@ describe('STONY hidden archive interactions', () => {
     render(<OurTimeline />);
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
     act(() => vi.advanceTimersByTime(6500));
-    expect(screen.getByRole('heading', { name: 'Avengers Tower' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pause reel' }));
     act(() => vi.advanceTimersByTime(6500));
-    expect(screen.getByRole('heading', { name: 'Avengers Tower' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'AU / PRIVATE TIMELINE' }));
-    expect(screen.getByRole('heading', { name: 'The first quiet conversation' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'First Contact' })).toBeInTheDocument();
   });
 
   it('shows the requested 99.8% simulated integrity at the shield surface', () => {
