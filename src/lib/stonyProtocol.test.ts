@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { parseStonyCommand, emptyStonyStore, readStonyStore, writeStonyStore } from "./stonyProtocol";
 describe("STONY commands shared by text and speech", () => {
+  it('normalizes chapter and hidden scene commands without sending them as chat', () => {
+    expect(parseStonyCommand('  CHAPTER   12! ', true)).toEqual({ kind: 'memory', action: 'chapter', target: 'ch12' });
+    expect(parseStonyCommand('Coffee, not a date.', true)).toEqual({ kind: 'memory', action: 'bonus', target: 'coffee, not a date' });
+    expect(parseStonyCommand('WHAT STEVE COULDN’T SAY', true)).toEqual({ kind: 'memory', action: 'choice', target: 'WHAT STEVE COULDN’T SAY' });
+    expect(parseStonyCommand('chapter 13', true)).toBeNull();
+  });
   it("activates case-insensitively on stony only", () => {
     expect(parseStonyCommand(" STONY ", false)).toEqual({ kind: "activate" });
     expect(parseStonyCommand("explain stony", false)).toBeNull();

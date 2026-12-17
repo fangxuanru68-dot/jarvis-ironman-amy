@@ -63,7 +63,8 @@ export function bonusUnlocked(progress: StonyMemoryProgress, unlock: string): bo
 }
 
 export function markBonusUnlocked(progress: StonyMemoryProgress, trigger: string): StonyMemoryProgress {
-  if (!bonusIds.has(trigger)) return progress;
+  const bonus = easterEggs.find(item => item.trigger === trigger);
+  if (!bonus || !bonusUnlocked(progress, bonus.unlock)) return progress;
   return { ...progress, unlockedBonuses: [...new Set([...progress.unlockedBonuses, trigger])] };
 }
 

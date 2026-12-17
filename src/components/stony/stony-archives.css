@@ -125,3 +125,21 @@
 @keyframes memory-last-light { 0% { opacity: 1; } 100% { opacity: .4; } }
 @media (max-width: 640px) { .memory-projection { grid-template-columns: minmax(0, 1fr); gap: 10px; }.memory-machine { display: flex; align-items: center; gap: 12px; text-align: left; }.memory-projector { width: 58px; }.memory-machine strong { margin: 0; font-size: 12px; }.memory-beam { display: none; }.memory-edition { font-size: 6px; padding: 5px; }.memory-room .archive-title { gap: 6px; }.memory-room .archive-title h2 { font-size: 25px; }.memory-diary { padding: 12px; }.memory-diary-page { padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { .memory-room *, .memory-room *::before, .memory-room *::after { animation: none !important; transition: none !important; } }
+
+.memory-screen-column { min-width: 0; }
+.memory-screen-column .memory-interactions { margin-top: 12px; }
+.memory-choice-result { margin-top: 12px; padding: 14px; border: 1px solid hsl(var(--border)); white-space: pre-line; }
+.memory-original-label { display: block; padding: 8px 12px; font-size: 8px; color: hsl(var(--primary)); }
+.archive-progress { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; border-block: 1px solid hsl(var(--border)); }
+.archive-reset-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.memory-steve-reply { border-top: 1px dashed hsl(var(--border)); margin-top: 15px; padding-top: 12px; }
+.memory-bonus-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.memory-bonus-list > span { grid-column: 1 / -1; }
+.memory-bonus-list button { height: auto; min-height: 58px; white-space: normal; display: flex; flex-direction: column; text-align: center; }
+.memory-bonus-list small { font-size: 9px; opacity: .6; }
+.memory-bonus { text-align: center; padding: 20px 0; }
+.bonus-object { font: 80px Georgia, serif; color: hsl(var(--primary)); margin: 24px auto; border: 1px solid hsl(var(--border)); border-radius: 50%; width: 140px; height: 140px; display: grid; place-items: center; box-shadow: 0 0 35px hsl(var(--primary) / .1); }
+.memory-bonus-3 .bonus-object { border-radius: 0; border-style: dashed; color: hsl(var(--stony-cyan)); }
+.memory-bonus-4 .bonus-object { box-shadow: 0 0 60px hsl(var(--primary) / .25); }
+.memory-room .unfolded-letter .letter-line { min-height: 100px; }
+@media (max-width: 640px) { .memory-bonus-list { grid-template-columns: minmax(0, 1fr); }.memory-transport button { white-space: normal; height: auto; min-height: 36px; } }

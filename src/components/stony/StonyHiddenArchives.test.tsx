@@ -3,17 +3,17 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LettersNeverSent, OurTimeline, ProposalProtocol, ShieldDiagnostics } from './StonyHiddenArchives';
 import { proposalAccepted, proposalOpening, proposalRetry, proposalSpeeches, unsentLetters } from '@/lib/stonyArchives';
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); });
 
 describe('STONY hidden archive interactions', () => {
   it('advances the memory reel and stops advancing when paused', () => {
     vi.useFakeTimers();
     render(<OurTimeline />);
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
-    act(() => vi.advanceTimersByTime(6500));
+    act(() => vi.advanceTimersByTime(75000));
     expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pause reel' }));
-    act(() => vi.advanceTimersByTime(6500));
+    act(() => vi.advanceTimersByTime(75000));
     expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'AU / PRIVATE TIMELINE' }));
     expect(screen.getByRole('heading', { name: 'First Contact' })).toBeInTheDocument();

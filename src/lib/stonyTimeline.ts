@@ -13,8 +13,8 @@ import ch10 from '@/assets/stony-ch10.svg.asset.json';
 import ch12 from '@/assets/stony-ch12.svg.asset.json';
 
 const originalArtwork: Record<string, { url: string }> = { ch02, ch03, ch05, ch07, ch08, ch10, ch12 };
-export type MemoryAction = 'play' | 'pause' | 'next' | 'previous' | 'note' | 'ring' | 'last';
-export type MemoryCue = { action: MemoryAction; serial: number };
+export type MemoryAction = 'play' | 'pause' | 'next' | 'previous' | 'note' | 'ring' | 'last' | 'chapter' | 'bonus' | 'replay' | 'subtitles' | 'sound' | 'letters' | 'choice';
+export type MemoryCue = { action: MemoryAction; serial: number; target?: string };
 export type StoryChapter = {
   id: string; year: string; title: string; status: 'CANON EVENT' | 'AU MEMORY' | 'CANON + AU';
   film?: string; movieEvent?: string; story: string; note: string; diary: string;

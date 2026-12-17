@@ -405,7 +405,7 @@ const JarvisChat = () => {
         response = "STONY personal channel closed. Previous interface and conversation restored.";
       } else if (stonyCommand?.kind === "memory") {
         setStonyPanel("timeline");
-        setStonyMemoryCue(previous => ({ action: stonyCommand.action, serial: (previous?.serial || 0) + 1 }));
+        setStonyMemoryCue(previous => ({ action: stonyCommand.action, target: stonyCommand.target, serial: (previous?.serial || 0) + 1 }));
         response = "Private projector command received, Rogers.";
         shouldSpeak = false;
       } else if (stonyCommand?.kind === "panel") {

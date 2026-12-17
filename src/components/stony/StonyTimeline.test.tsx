@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { OurTimeline } from './StonyTimeline';
 import { storyChapters } from '@/lib/stonyTimeline';
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); });
 
 describe('STONY movie-grounded diary', () => {
   it('shows approved stills only and leaves chapters without stills text-only', () => {
@@ -53,13 +53,12 @@ describe('STONY movie-grounded diary', () => {
     view.rerender(<OurTimeline cue={{ action: 'next', serial: 1 }} />);
     expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
     view.rerender(<OurTimeline cue={{ action: 'ring', serial: 2 }} />);
-    expect(screen.getByRole('heading', { name: 'Ring' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The question in the box' })).toBeInTheDocument();
     view.rerender(<OurTimeline cue={{ action: 'last', serial: 3 }} />);
     expect(screen.getByRole('heading', { name: 'The Last Light' })).toBeInTheDocument();
     view.rerender(<OurTimeline cue={{ action: 'play', serial: 4 }} />);
-    act(() => vi.advanceTimersByTime(10000));
-    expect(screen.getByRole('heading', { name: 'For Steve, Always' })).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(6500));
+    act(() => vi.advanceTimersByTime(105000));
+    expect(screen.getByRole('heading', { name: 'The Last Light' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play all' })).toBeInTheDocument();
   });
 });

@@ -1,87 +1,99 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FileText, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { storyChapters, moveMemoryIndex, type MemoryCue, type StoryChapter } from '@/lib/stonyTimeline';
+import { storyChapters, moveMemoryIndex, type MemoryCue } from '@/lib/stonyTimeline';
+import { readMemoryProgress, writeMemoryProgress, markChapterVisited, markBonusUnlocked, bonusUnlocked, emptyMemoryProgress } from '@/lib/stonyMemory';
+import bonusData from '@/data/stony/easter_eggs.json';
+import letters from '@/data/stony/letters.json';
+import VintageProjector from './VintageProjector';
+import MemoryScene from './MemoryScene';
+import TonyNotesPanel from './TonyNotesPanel';
+import FilmstripTimeline from './FilmstripTimeline';
+import ArchiveControls from './ArchiveControls';
+import ArchiveProgress from './ArchiveProgress';
+import { LetterVault, HiddenSceneOverlay, ProposalInteraction } from './MemoryArchiveExtras';
 import './stony-archives.css';
 
 type Props = { cue?: MemoryCue; onCommand?: (text: string) => void; onSpeak?: (text: string) => void; onStop?: () => void };
-function Projector({ playing }: { playing: boolean }) {
-  return <svg className={`memory-projector ${playing ? 'is-playing' : ''}`} viewBox="0 0 180 220" role="img" aria-label={playing ? 'Projector playing' : 'Projector paused'}>
-    {[48, 132].map(x => <g className="memory-reel" key={x} style={{ transformOrigin: `${x}px 50px` }}><circle cx={x} cy="50" r="39" /><circle cx={x} cy="50" r="6" />{[0, 72, 144, 216, 288].map(angle => <circle key={angle} cx={x} cy="27" r="10" transform={`rotate(${angle} ${x} 50)`} />)}</g>)}
-    <path d="M43 92H137V168H43ZM137 108L163 100V148L137 140M63 168L48 207M117 168L132 207M30 210H150" /><circle cx="83" cy="126" r="21" /><circle cx="83" cy="126" r="10" /><path d="M62 154H119M49 98L31 82M126 98L146 82" />
-  </svg>;
-}
-function MemoryArtwork({ chapter }: { chapter: StoryChapter }) {
-  const [failed, setFailed] = useState(false);
-  if (!chapter.image || failed) return null;
-  return <div className="memory-artwork-wrap"><img className="memory-still" src={chapter.image} alt={chapter.imageAlt || chapter.title} onError={() => setFailed(true)} />{chapter.imageKind === 'original' && <span className="memory-original-label">ORIGINAL ARTWORK / NOT A FILM STILL</span>}</div>;
-}
 export function OurTimeline({ cue, onCommand, onSpeak, onStop }: Props) {
+  const [progress, setProgress] = useState(readMemoryProgress);
   const [canonOnly, setCanonOnly] = useState(false);
-  const [index, setIndex] = useState(0); const [playing, setPlaying] = useState(false);
-  const [notes, setNotes] = useState(true); const [subtitles, setSubtitles] = useState(true);
-  const [detail, setDetail] = useState(false); const [visited, setVisited] = useState<string[]>([]);
-  const [sound, setSound] = useState(false);
-  const frames = canonOnly ? storyChapters.filter(f => f.status !== 'AU MEMORY') : storyChapters;
+  const [index, setIndex] = useState(() => Math.max(0, storyChapters.findIndex(item => item.sourceId === progress.lastChapterId)));
+  const [playing, setPlaying] = useState(false); const [notes, setNotes] = useState(true); const [detail, setDetail] = useState(false);
+  const [choice, setChoice] = useState(''); const [choiceContent, setChoiceContent] = useState('');
+  const [view, setView] = useState<'story' | 'letters' | 'proposal' | 'bonus'>('story'); const [bonus, setBonus] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
+  const frames = canonOnly ? storyChapters.filter(item => item.status !== 'AU MEMORY') : storyChapters;
   const chapter = frames[index] || frames[0];
   const stop = useRef(onStop); stop.current = onStop;
+  const elapsed = useRef(0); const current = useRef(chapter.id);
   useEffect(() => () => stop.current?.(), []);
-  useEffect(() => { setDetail(false); setVisited(v => v.includes(chapter.id) ? v : [...v, chapter.id]); }, [chapter.id]);
   useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => {
-      if (index === frames.length - 1) setPlaying(false);
-      else setIndex(i => moveMemoryIndex(i, 'next', frames.length));
-    }, chapter.id === 'last-light' ? 10000 : 6500);
-    return () => clearTimeout(timer);
-  }, [playing, index, frames.length, chapter.id]);
+    setDetail(false); setChoice(''); setChoiceContent(''); elapsed.current = 0; current.current = chapter.id;
+    if (!canonOnly) setProgress(old => markChapterVisited(old, chapter.sourceId));
+  }, [chapter.id, canonOnly]);
+  useEffect(() => { setSaveFailed(!writeMemoryProgress(progress)); }, [progress]);
   useEffect(() => {
-    if (!sound || !playing) return;
+    if (!playing || view !== 'story') return;
+    const start = Date.now(); const id = chapter.id;
+    const timer = setTimeout(() => { elapsed.current = 0; if (index === frames.length - 1 || chapter.id === 'last-light') setPlaying(false); else setIndex(i => i + 1); }, Math.max(0, chapter.durationSec * 1000 - elapsed.current));
+    return () => { clearTimeout(timer); if (current.current === id) elapsed.current += Date.now() - start; };
+  }, [playing, view, chapter.id, index, frames.length]);
+  useEffect(() => {
+    if (!progress.settings.sound || !playing || view !== 'story') return;
     let context: AudioContext | undefined;
-    try {
-      context = new AudioContext();
-      const tone = context.createOscillator(); const gain = context.createGain();
-      tone.type = 'triangle'; tone.frequency.value = 48; gain.gain.value = .008;
-      tone.connect(gain); gain.connect(context.destination); tone.start();
-      void context.resume().catch(() => setSound(false));
-    } catch { setSound(false); }
+    try { context = new AudioContext(); const tone = context.createOscillator(); const gain = context.createGain(); tone.type = 'triangle'; tone.frequency.value = 48; gain.gain.value = .008; tone.connect(gain); gain.connect(context.destination); tone.start(); void context.resume().catch(() => {}); } catch { /* Audio remains optional. */ }
     return () => { void context?.close().catch(() => {}); };
-  }, [sound, playing]);
+  }, [progress.settings.sound, playing, view]);
+  const select = (i: number) => { setIndex(i); setPlaying(false); setView('story'); stop.current?.(); };
+  const go = (sourceId: string) => { setCanonOnly(false); select(Math.max(0, storyChapters.findIndex(item => item.sourceId === sourceId))); };
+  const collection = (canon: boolean) => { setCanonOnly(canon); select(0); };
+  const back = () => { setView('story'); stop.current?.(); };
+  const openBonus = (trigger: string) => {
+    setPlaying(false); stop.current?.(); setBonus(trigger); setView('bonus');
+    const egg = bonusData.find(item => item.trigger === trigger);
+    if (egg && bonusUnlocked(progress, egg.unlock)) setProgress(old => markBonusUnlocked(old, trigger));
+  };
+  const choose = (option: string) => {
+    setPlaying(false); stop.current?.(); setChoice(option);
+    if (/REPLAY OUR STORY/.test(option)) { go('ch01'); setPlaying(true); return; }
+    if (option === 'KEEP LIVING') { onCommand?.('back to stony'); return; }
+    if (/OPEN LETTER|OPEN THE UNSENT DRAFT/.test(option)) { setView('letters'); return; }
+    if (/OPEN THE BOX|READ THE UNSENT VOW/.test(option)) { setView('proposal'); return; }
+    if (option === 'PLAY HIS MESSAGE') { const text = letters.find(item => item.id === 'l04')!.text; setChoiceContent(text); onSpeak?.(text); return; }
+    if (/STAY IN SILENCE|SKIP/.test(option)) { setChoiceContent('The reel holds quietly. No voice will play.'); return; }
+    setChoiceContent(/STEVE|CONVERSATION|APOLOGY/.test(option) ? chapter.steveReply : /FILE|VOW|KISS/.test(option) ? chapter.diary : chapter.note);
+  };
   useEffect(() => {
     if (!cue) return;
     stop.current?.();
-    if (cue.action === 'play') { setPlaying(true); }
+    if (cue.action === 'bonus') openBonus(cue.target || '');
+    else if (cue.action === 'chapter') go(cue.target || 'ch01');
+    else if (cue.action === 'choice') choose(cue.target || '');
+    else if (cue.action === 'play') { setView('story'); setPlaying(true); }
     else if (cue.action === 'pause') setPlaying(false);
     else if (cue.action === 'note') setNotes(true);
-    else if (cue.action === 'next' || cue.action === 'previous') { setIndex(i => moveMemoryIndex(i, cue.action as 'next' | 'previous', frames.length)); setPlaying(false); }
-    else { setCanonOnly(false); setIndex(storyChapters.findIndex(c => c.id === (cue.action === 'ring' ? 'ring' : 'last-light'))); setPlaying(false); }
+    else if (cue.action === 'next' || cue.action === 'previous') select(moveMemoryIndex(index, cue.action, frames.length));
+    else if (cue.action === 'ring') { setPlaying(false); setView('proposal'); }
+    else if (cue.action === 'last') go('ch11');
+    else if (cue.action === 'letters') { setPlaying(false); setView('letters'); }
+    else if (cue.action === 'replay') { elapsed.current = 0; setView('story'); setPlaying(true); }
+    else if (cue.action === 'sound' || cue.action === 'subtitles') setProgress(old => ({ ...old, settings: { ...old.settings, [cue.action === 'sound' ? 'sound' : 'subtitles']: !old.settings[cue.action === 'sound' ? 'sound' : 'subtitles'] } }));
   }, [cue]);
-  const select = (i: number) => { setIndex(i); setPlaying(false); stop.current?.(); };
-  const collection = (canon: boolean) => { setCanonOnly(canon); setIndex(0); setPlaying(false); stop.current?.(); };
-  const isEnd = chapter.id === 'always';
-  return <section className={`our-timeline memory-room memory-${chapter.scene} ${playing ? 'memory-playing' : ''} ${isEnd ? 'memory-ended' : ''}`} aria-label="Our Timeline">
-    <div className="archive-title"><div><p className="stony-label">A.E. STARK / PRIVATE PROJECTOR LOG</p><h2>The Life We Had</h2><p className="stony-handwriting memory-dedication">For Steve. No audience required.</p></div><span className="memory-edition">ROMANTIC<br />ALTERNATE UNIVERSE</span></div>
-    <p className="memory-disclaimer">Film events are real story references. The romance, diaries and Steve staying in the present are original AU fiction—not MCU canon. In the films, Tony’s family is Pepper and Morgan; Steve’s ending is with Peggy.</p>
-    <div className="archive-tabs"><Button variant="ghost" aria-pressed={!canonOnly} onClick={() => collection(false)}>AU / PRIVATE TIMELINE</Button><Button variant="ghost" aria-pressed={canonOnly} onClick={() => collection(true)}>CANON TIMELINE</Button></div>
-    <div className="memory-projection"><div className="memory-machine"><Projector playing={playing} /><span className="stony-label">{playing ? 'REEL RUNNING' : isEnd ? 'REEL COMPLETE' : 'TRANSPORT / PAUSED'}</span><strong>{chapter.year}</strong><span className="memory-beam" /></div>
-      <div className="film-screen" key={chapter.id}><div className="memory-frame-top"><span>{canonOnly ? 'CANON EVENT' : chapter.status}</span><span>CH {String(storyChapters.indexOf(chapter) + 1).padStart(2, '0')} / 12</span></div><MemoryArtwork chapter={chapter} /><div className="film-caption"><span className="stony-label">{chapter.film || 'PRIVATE MEMORY / ORIGINAL AU'}</span><h3>{chapter.title}</h3><span className="memory-relationship">{chapter.relationship}</span>{subtitles && <><p className="memory-source-label">{chapter.movieEvent ? 'ON SCREEN' : 'ORIGINAL AU SCENE'}</p><p>{chapter.movieEvent || chapter.story}</p>{!canonOnly && chapter.movieEvent && <><p className="memory-source-label">BETWEEN THE FRAMES / AU</p><p>{chapter.story}</p></>}</>}</div></div>
-    </div>
-    {chapter.id === 'civil-war' && <p className="memory-damage" role="status">ARCHIVE DAMAGED / SOME MEMORIES WERE NEVER RECORDED</p>}
-    {!canonOnly && notes && <article className="memory-diary"><div><span className="stony-label">TONY’S PRIVATE NOTE / ORIGINAL AU WRITING</span><span className="stony-label">{chapter.year} • NOT FOR PUBLICATION</span></div><p className="stony-handwriting">“{chapter.note}”</p><Button variant="ghost" aria-expanded={detail} onClick={() => setDetail(!detail)}><FileText />{detail ? 'Close diary page' : 'Read the diary page'}</Button>{detail && <div className="memory-diary-page"><p>{chapter.diary}</p><span>— T.</span></div>}</article>}
-    {!canonOnly && <div className="memory-interactions">
-      {chapter.id === 'first-contact' && <Button variant="outline" onClick={() => setDetail(!detail)}>Open not_a_mission_report.txt</Button>}
-      {chapter.id === 'first-time' && <Button variant="outline" onClick={() => { setNotes(true); setDetail(true); }}>Read the confession</Button>}
-      {chapter.id === 'tower' && <Button variant="outline" onClick={() => { setNotes(true); setDetail(!detail); }}>{detail ? 'Back to the party' : 'After everyone went home'}</Button>}
-      {chapter.id === 'unsent' && <><Button variant="outline" onClick={() => onCommand?.("what didn't you tell me")}>Open his letters</Button><Button variant="ghost" disabled={!visited.includes('civil-war') || !visited.includes('first-time')} onClick={() => { setNotes(true); setDetail(true); }}>I NEVER STOPPED</Button><span className="stony-label">PRIVATE DRAFT / VISIT THE CONFESSION AND CIVIL WAR FIRST</span></>}
-      {chapter.id === 'silence' && <Button variant="outline" onClick={() => { setNotes(true); setDetail(true); }}>Fill the silence</Button>}
-      {chapter.id === 'shield-returned' && <Button variant="outline" onClick={() => { setNotes(true); setDetail(true); }}>Return the shield</Button>}
-      {chapter.id === 'shield-returned' && detail && <p role="status">TRUST RESTORED / NOT EVERYTHING REPAIRED. A BEGINNING.</p>}
-      {chapter.id === 'ring' && <><p className="stony-handwriting">An unasked question. An unfinished future.</p><Button variant="outline" onClick={() => onCommand?.('ring')}>Open the what-if proposal</Button></>}
-      {chapter.id === 'last-light' && <Button variant="outline" onClick={() => { setPlaying(false); setNotes(true); setDetail(true); onSpeak?.(chapter.diary); }}>One last message</Button>}
-      {isEnd && <div className="archive-controls"><Button variant="outline" onClick={() => { select(0); setPlaying(true); }}>Rewatch</Button><Button variant="outline" onClick={() => onCommand?.("what didn't you tell me")}>Read his letters</Button><Button variant="ghost" onClick={() => onCommand?.('back to stony')}>Close archive</Button></div>}
-    </div>}
-    <nav className="timeline-markers memory-filmstrip" aria-label="Memory chapters">{frames.map((f, i) => <Button variant="ghost" key={f.id} aria-label={f.title} aria-pressed={i === index} onClick={() => select(i)}><span>{String(storyChapters.indexOf(f) + 1).padStart(2, '0')} / {f.year}</span><span>{f.title}</span><small>{f.status}</small></Button>)}</nav>
-    <div className="archive-controls"><Button variant="ghost" size="icon" aria-label="Previous memory" disabled={index === 0} onClick={() => select(moveMemoryIndex(index, 'previous', frames.length))}><ChevronLeft /></Button><Button variant="outline" onClick={() => { if (index === frames.length - 1) setIndex(0); setPlaying(!playing); }}>{playing ? <Pause /> : <Play />}{playing ? 'Pause reel' : 'Play all'}</Button><Button variant="ghost" size="icon" aria-label="Next memory" disabled={index === frames.length - 1} onClick={() => select(moveMemoryIndex(index, 'next', frames.length))}><ChevronRight /></Button><Button variant="ghost" aria-pressed={subtitles} onClick={() => setSubtitles(!subtitles)}>Subtitles</Button>{!canonOnly && <Button variant="ghost" aria-pressed={notes} onClick={() => setNotes(!notes)}>Tony’s notes</Button>}<Button variant="ghost" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? <Volume2 /> : <VolumeX />}Projector sound</Button><Button variant="ghost" onClick={() => onCommand?.('back to stony')}>Return to STONY</Button></div>
-    <p className="stony-label">TEXT OR VOICE: PAUSE MEMORY / NEXT MEMORY / TONY’S NOTE / SHOW THE RING / PLAY THE LAST MESSAGE</p>
+  return <section className={`our-timeline memory-room memory-${chapter.scene} ${playing ? 'memory-playing' : ''} ${chapter.id === 'always' ? 'memory-ended' : ''}`} aria-label="Our Timeline">
+    <div className="archive-title"><div><p className="stony-label">A.E. STARK / PRIVATE PROJECTOR LOG</p><h2>The Life We Had</h2><p className="stony-handwriting memory-dedication">For Steve. No audience required.</p></div><span className="memory-edition">ROMANTIC<br/>ALTERNATE UNIVERSE</span></div>
+    <p className="memory-disclaimer">Unofficial fan-made AU. Movie events are references; romance, diaries and Steve staying in the present are fiction—not MCU canon. Synthetic narration is not an actor recording. In the films, Tony’s family is Pepper and Morgan; Steve’s ending is with Peggy.</p>
+    <ArchiveProgress visited={progress.visitedChapterIds.length} onReset={() => { stop.current?.(); setPlaying(false); setProgress(emptyMemoryProgress()); go('ch01'); }}/>
+    {saveFailed && <p role="alert">Progress could not be saved in this browser. It remains available for this session.</p>}
+    {view === 'letters' ? <LetterVault progress={progress} onBack={back}/> : view === 'bonus' ? <HiddenSceneOverlay key={bonus} trigger={bonus} progress={progress} onBack={back} onSpeak={onSpeak}/> : view === 'proposal' ? <ProposalInteraction onBack={back} onSpeak={onSpeak}/> : <>
+      <div className="archive-tabs"><Button variant="ghost" aria-pressed={!canonOnly} onClick={() => collection(false)}>AU / PRIVATE TIMELINE</Button><Button variant="ghost" aria-pressed={canonOnly} onClick={() => collection(true)}>CANON TIMELINE</Button></div>
+      <div className="memory-projection"><VintageProjector playing={playing} year={chapter.year} chapterNumber={Number(chapter.sourceId.slice(2))}/><MemoryScene chapter={chapter} canonOnly={canonOnly} subtitles={progress.settings.subtitles} choice={choice} choiceContent={choiceContent} onChoice={choose}/></div>
+      {chapter.id === 'civil-war' && <p className="memory-damage" role="status">ARCHIVE DAMAGED / SOME MEMORIES WERE NEVER RECORDED</p>}
+      {!canonOnly && notes && <TonyNotesPanel chapter={chapter} detail={detail} onDetail={() => setDetail(!detail)}/>}
+      {!canonOnly && <div className="memory-interactions"><Button variant="outline" onClick={() => { setPlaying(false); setView('letters'); }}>Open the letter vault</Button>{chapter.id === 'unsent' && <Button variant="ghost" disabled={!progress.visitedChapterIds.includes('ch05') || !progress.visitedChapterIds.includes('ch06')} onClick={() => { setNotes(true); setDetail(true); }}>I NEVER STOPPED</Button>}{chapter.id === 'last-light' && <Button variant="ghost" onClick={() => go('ch12')}>SKIP</Button>}</div>}
+      <FilmstripTimeline frames={frames} currentId={chapter.id} visited={progress.visitedChapterIds} onSelect={item => select(frames.indexOf(item))}/>
+      {!canonOnly && <div className="memory-bonus-list"><span className="stony-label">OPTIONAL SEALED MEMORIES / TYPE OR SPEAK THE COMMAND</span>{bonusData.map(egg => <Button key={egg.trigger} variant="ghost" onClick={() => openBonus(egg.trigger)}>{bonusUnlocked(progress, egg.unlock) ? egg.title : 'SEALED / keep following the reel'}<small>{egg.trigger}</small></Button>)}</div>}
+    </>}
+    <ArchiveControls playing={playing} first={index === 0} last={index === frames.length - 1} subtitles={progress.settings.subtitles} notes={notes} sound={progress.settings.sound} canonOnly={canonOnly} onPrevious={() => select(moveMemoryIndex(index, 'previous', frames.length))} onNext={() => select(moveMemoryIndex(index, 'next', frames.length))} onPlay={() => { back(); if (index === frames.length - 1) setIndex(0); setPlaying(!playing); }} onReplay={() => { back(); elapsed.current = 0; setPlaying(true); }} onSubtitles={() => setProgress(old => ({ ...old, settings: { ...old.settings, subtitles: !old.settings.subtitles } }))} onNotes={() => setNotes(!notes)} onSound={() => setProgress(old => ({ ...old, settings: { ...old.settings, sound: !old.settings.sound } }))} onHome={() => onCommand?.('back to stony')} onExit={() => onCommand?.('mode end')}/>
+    <p className="stony-label">SAVED IN THIS BROWSER / CHAPTER 1–12 / PAUSE MEMORY / NEXT MEMORY / SHOW THE RING</p>
   </section>;
 }
