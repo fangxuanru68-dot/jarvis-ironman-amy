@@ -11,8 +11,9 @@
 
 - [x] Bind the five user-approved movie images to their story chapters.
 
-- [x] Omit substitute artwork when a memory chapter has no movie still or its image fails to load.
-- [ ] Integrate the uploaded STONY expansion: Steve responses, four gated letters, six hidden scenes, resumable controls and both ending routes.
-- [ ] Persist and test chapter progress, unlocks, settings and the Reset AU Progress control.
-- [ ] Use the pack's labeled original SVG illustrations in the seven chapters without approved movie stills.
-- [ ] Verify the expanded archive in desktop, mobile and reduced-motion browser checks.
+- [x] Leave failed movie images empty rather than substituting artwork; use the subsequently approved original illustrations for the seven other chapters.
+- [x] Integrate the uploaded STONY expansion: Steve responses, four gated letters, six hidden scenes, resumable controls and both ending routes.
+- [x] Persist and test chapter progress, unlocks, settings and the Reset AU Progress control.
+- [x] Use the pack's labeled original SVG illustrations in the seven chapters without approved movie stills.
+- [x] Verify the expanded archive in desktop, mobile and reduced-motion browser checks.
+- [x] Finish playback cleanup: replay restarts the full chapter duration, commands and buttons agree at the final chapter, and narration stops on archive navigation.

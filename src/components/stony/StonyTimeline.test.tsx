@@ -6,7 +6,7 @@ import { storyChapters } from '@/lib/stonyTimeline';
 afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); });
 
 describe('STONY movie-grounded diary', () => {
-  it('shows approved stills only and leaves chapters without stills text-only', () => {
+  it('shows five approved stills and seven labeled original illustrations', () => {
     const { container } = render(<OurTimeline />);
     for (const chapter of storyChapters) {
       fireEvent.click(screen.getByRole('button', { name: chapter.title }));
@@ -14,8 +14,11 @@ describe('STONY movie-grounded diary', () => {
       const still = container.querySelector('.film-screen img');
       if (chapter.image) expect(still).toHaveAttribute('src', chapter.image);
       else expect(still).toBeNull();
+      expect(screen.queryByText('ORIGINAL ARTWORK / NOT A FILM STILL') !== null).toBe(chapter.imageKind === 'original');
       expect(container.querySelector('.film-screen svg')).toBeNull();
     }
+    expect(storyChapters.filter(chapter => chapter.imageKind === 'original')).toHaveLength(7);
+    expect(storyChapters.filter(chapter => chapter.imageKind !== 'original' && chapter.image)).toHaveLength(5);
   });
 
   it('removes failed stills without replacing them with artwork', () => {

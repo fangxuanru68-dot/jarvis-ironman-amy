@@ -79,3 +79,34 @@ it('pauses and resumes the remaining chapter duration', () => {
   act(() => vi.advanceTimersByTime(1000));
   expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
 });
+
+it.each(['button', 'command'])('restarts the full chapter duration when replaying during playback by %s', method => {
+  vi.useFakeTimers();
+  const view = render(<OurTimeline/>);
+  fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
+  act(() => vi.advanceTimersByTime(30000));
+  if (method === 'button') fireEvent.click(screen.getByRole('button', { name: /^Replay$/ }));
+  else view.rerender(<OurTimeline cue={{ action: 'replay', serial: 1 }}/>);
+  act(() => vi.advanceTimersByTime(74000));
+  expect(screen.getByRole('heading', { name: 'First Contact' })).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByRole('heading', { name: 'New York' })).toBeInTheDocument();
+});
+
+it('stops narration when opening the letter vault', () => {
+  const stop = vi.fn(); const speak = vi.fn();
+  render(<OurTimeline cue={{ action: 'last', serial: 1 }} onStop={stop} onSpeak={speak}/>);
+  fireEvent.click(screen.getByRole('button', { name: 'PLAY HIS MESSAGE' }));
+  expect(speak).toHaveBeenCalledOnce();
+  stop.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Open the letter vault' }));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(screen.getByRole('heading', { name: 'Tony’s sealed letters' })).toBeInTheDocument();
+});
+
+it('starts again at chapter one when play is commanded at the final chapter', () => {
+  const view = render(<OurTimeline cue={{ action: 'chapter', target: 'ch12', serial: 1 }}/>);
+  view.rerender(<OurTimeline cue={{ action: 'play', serial: 2 }}/>);
+  expect(screen.getByRole('heading', { name: 'First Contact' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pause reel' })).toBeInTheDocument();
+});
